@@ -1,0 +1,64 @@
+Veri yükleniyor…
+Yüklendi. Satýr: 229,133  |  Rut: 1,214
+ * Serving Flask app 'server'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8502
+Press CTRL+C to quit
+127.0.0.1 - - [10/Apr/2026 00:35:30] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:12] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:21] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:21] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:22] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:26] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbXSwia2F0MyI6W10sImFrdGl2aXRlIjpbXX0%3D HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:31] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:36:32] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:40:55] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:40:56] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:01] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:02] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:09] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIkRpeGkiLCJGYSJdLCJrYXQzIjpbXSwiYWt0aXZpdGUiOltdfQ%3D%3D HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:09] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:13] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:34] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIkRpeGkiLCJGYSJdLCJrYXQzIjpbXSwiYWt0aXZpdGUiOltdfQ%3D%3D HTTP/1.1" 304 -
+127.0.0.1 - - [10/Apr/2026 00:41:34] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:41:38] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:44:50] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIkRpeGkiLCJGYSJdLCJrYXQzIjpbXSwiYWt0aXZpdGUiOltdfQ%3D%3D HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:44:50] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:02] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:02] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:03] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:13] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:13] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:14] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:14] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:16] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIkRpeGkiLCJGYSJdLCJrYXQzIjpbXSwiYWt0aXZpdGUiOltdfQ%3D%3D HTTP/1.1" 304 -
+127.0.0.1 - - [10/Apr/2026 00:45:16] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:45:17] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [10/Apr/2026 00:45:20] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:45:46] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:48:29] "OPTIONS /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:48:34] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:38] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:39] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:39] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:47] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:47] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:51:48] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:03] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:03] "POST /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:07] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIlN5b3NzIl0sImthdDMiOltdLCJha3Rpdml0ZSI6W119 HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:07] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:07] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [10/Apr/2026 00:52:09] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:12] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:52:23] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:52:30] "GET /gorseller.html?f=eyJ5aWwiOltdLCJheSI6W10sImJvbGdlIjpbXSwic2VoaXIiOltdLCJib2xnZV95IjpbXSwic3VwZXJ2aXNvciI6W10sInBlcnNvbmVsIjpbXSwia2FuYWwiOltdLCJ0ZXNoaXIiOltdLCJ1cnVuIjpbIlN5b3NzIl0sImthdDMiOltdLCJha3Rpdml0ZSI6W119 HTTP/1.1" 304 -
+127.0.0.1 - - [10/Apr/2026 00:52:31] "POST /api/gorseller HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:52:35] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:53:48] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 00:55:44] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 00:56:55] "POST /api/download-zip HTTP/1.1" 400 -
+127.0.0.1 - - [10/Apr/2026 08:08:22] "GET /api/options HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 08:08:22] "OPTIONS /api/data HTTP/1.1" 200 -
+127.0.0.1 - - [10/Apr/2026 08:08:22] "POST /api/data HTTP/1.1" 200 -

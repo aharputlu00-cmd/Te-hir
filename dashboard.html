@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Henkel Teşhir Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+:root {
+  --red:#E3000F; --sidebar-w:270px;
+  --green:#22c55e; --blue:#3b82f6; --yellow:#f59e0b;
+  /* Sidebar / Topbar renk paleti */
+  --brick:#E3000F; --brick-dark:#b8000c; --brick-light:#ff1a25; --brick-border:rgba(255,255,255,.18);
+  /* Light mode (default) */
+  --dark:#f0f2f7; --dark2:#ffffff; --dark3:#e8eaef;
+  --border:#d1d5de; --text:#1a1d26; --muted:#6b7280;
+  --card-bg:#ffffff;
+}
+body.night {
+  --dark:#111318; --dark2:#1c1f27; --dark3:#252933;
+  --border:#2e3340; --text:#e8eaf0; --muted:#8b90a0;
+  --card-bg:#1e2130;
+}
+
+/* Theme toggle button */
+.theme-toggle{
+  display:flex;align-items:center;gap:5px;
+  padding:6px 11px;
+  background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);
+  border-radius:7px;color:#fff;
+  font-size:11px;font-weight:700;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.theme-toggle:hover{background:rgba(0,0,0,.32);border-color:rgba(255,255,255,.55)}
+.theme-toggle-icon{font-size:14px}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--dark);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR ── */
+#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--brick);border-right:none;display:flex;flex-direction:column;height:100vh;overflow:hidden;box-shadow:3px 0 16px rgba(0,0,0,.18)}
+.sb-header{padding:16px 14px 12px;border-bottom:1px solid var(--brick-border);flex-shrink:0}
+.sb-logos{display:flex;align-items:center;margin-bottom:8px}
+.sb-logos img{width:100%;max-height:44px;object-fit:contain;object-position:left center}
+.sb-title{font-size:10px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+
+.sb-body{flex:1;overflow-y:auto;padding:8px 0 12px}
+.sb-body::-webkit-scrollbar{width:3px}
+.sb-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:2px}
+
+/* Accordion section */
+.acc-section{border-bottom:1px solid rgba(255,255,255,.1)}
+.acc-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;cursor:pointer;user-select:none;transition:background .15s}
+.acc-head:hover{background:rgba(255,255,255,.08)}
+.acc-head-left{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.6px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.acc-icon{font-size:14px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.acc-arrow{font-size:11px;color:rgba(255,255,255,.7);transition:transform .2s}
+.acc-section.open .acc-arrow{transform:rotate(90deg)}
+.acc-body{display:none;padding:6px 12px 12px}
+.acc-section.open .acc-body{display:block;background:rgba(0,0,0,.12)}
+
+/* Section badge (seçim sayacı) */
+#filterSections [id^="badge_"]{
+  background:rgba(255,255,255,.18);
+  color:#fff;
+  border-radius:10px;
+  padding:1px 6px;
+  font-size:9px;font-weight:700;
+}
+
+/* Search box inside accordion */
+.filter-search{width:100%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fff;font-size:11px;padding:6px 9px;outline:none;margin-bottom:7px;backdrop-filter:blur(4px)}
+.filter-search::placeholder{color:rgba(255,255,255,.45)}
+.filter-search:focus{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.18)}
+
+/* All / None buttons */
+.sel-btns{display:flex;gap:5px;margin-bottom:7px}
+.sel-btn{flex:1;font-size:10px;font-weight:700;padding:4px 0;border-radius:5px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;text-align:center;transition:all .15s;letter-spacing:.3px}
+.sel-btn:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.55)}
+
+/* Checkbox list */
+.cb-list{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.cb-list::-webkit-scrollbar{width:3px}
+.cb-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:2px}
+.cb-item{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:6px;cursor:pointer;transition:background .12s}
+.cb-item:hover{background:rgba(255,255,255,.12)}
+.cb-item:has(input:checked){background:rgba(255,255,255,.14);border-left:2px solid rgba(255,255,255,.6)}
+.cb-item input[type=checkbox]{accent-color:#fff;width:13px;height:13px;flex-shrink:0;cursor:pointer}
+.cb-item label{font-size:11px;color:rgba(255,255,255,.92);cursor:pointer;line-height:1.3;flex:1}
+.cb-badge{font-size:9px;color:rgba(255,255,255,.5);flex-shrink:0}
+
+/* Buttons at bottom */
+.sb-footer{padding:11px 14px;border-top:1px solid rgba(255,255,255,.15);flex-shrink:0;display:flex;flex-direction:column;gap:7px}
+.apply-btn{width:100%;padding:9px;background:#fff;color:var(--brick);border:none;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:.5px;transition:all .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.apply-btn:hover{background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.clear-btn{width:100%;padding:6px;background:transparent;color:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.25);border-radius:7px;font-size:11px;cursor:pointer;transition:all .2s}
+.clear-btn:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.5)}
+
+/* ── MAIN ── */
+#main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{background:var(--brick);border-bottom:none;padding:0 20px;height:50px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.topbar-title{font-size:16px;font-weight:800;color:#fff;letter-spacing:.5px}
+.topbar-title span{color:rgba(255,255,255,.75);font-weight:400}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.loading-badge{font-size:11px;color:#fff;display:none;align-items:center;gap:6px}
+.spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.last-update{font-size:10px;color:rgba(255,255,255,.6)}
+
+.content{flex:1;overflow-y:auto;padding:14px 18px 20px}
+.content::-webkit-scrollbar{width:5px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kc,var(--red))}
+.kpi-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.kpi-value{font-size:24px;font-weight:800;color:#fff;line-height:1.1;margin:3px 0 2px}
+.kpi-sub{font-size:9px;color:var(--muted)}
+.kpi-icon{position:absolute;right:10px;top:12px;font-size:18px;opacity:.2}
+
+/* Cards & grids */
+.grid-map{display:block;margin-bottom:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.card{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.card-header{padding:10px 14px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.card-title{font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.5px}
+.card-body{padding:12px 14px}
+
+/* Tabs */
+.tab-bar{display:flex;gap:4px}
+.tab-btn{padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;transition:all .15s}
+.tab-btn.active{background:var(--red);border-color:var(--red);color:#fff}
+
+/* Map */
+#map{height:460px;background:#0d1117}
+.map-metric{display:flex;gap:5px;padding:8px 14px;border-bottom:1px solid var(--border)}
+.metric-btn{padding:3px 9px;border-radius:5px;border:1px solid var(--border);background:var(--dark3);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.3px}
+.metric-btn.active{background:var(--red);border-color:var(--red);color:#fff}
+.map-legend{display:flex;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:10px;color:var(--muted)}
+.ldot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:3px;vertical-align:middle}
+
+/* Chart wrappers */
+.ch-wrap{position:relative;height:240px}
+.ch-wrap-lg{position:relative;height:290px}
+
+.leaflet-tooltip-custom{background:var(--dark2) !important;border:1px solid var(--border) !important;border-radius:8px;color:var(--text);font-size:12px;padding:8px 12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+
+/* Light mode adjustments */
+body:not(.night) #map{background:#e8ecf0}
+body:not(.night) .kpi-value{color:var(--text)}
+body:not(.night) .kpi-sub{color:var(--muted)}
+body:not(.night) .info-modal{box-shadow:0 20px 60px rgba(0,0,0,.15)}
+body:not(.night) #spotCard{box-shadow:0 12px 40px rgba(0,0,0,.15),0 0 0 1px rgba(227,0,15,.2)}
+
+/* Hint bubble */
+#hintBubble{
+  position:fixed;z-index:9998;
+  transform:translateX(-50%) translateY(-100%);
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:auto;cursor:pointer;
+  opacity:1;transition:opacity .35s,transform .35s;
+}
+.hint-text{
+  background:var(--red);color:#fff;
+  font-size:11px;font-weight:700;
+  padding:7px 13px;border-radius:20px;
+  white-space:nowrap;
+  box-shadow:0 4px 18px rgba(227,0,15,.5);
+  animation:hintFloat 1.8s ease-in-out infinite;
+}
+.hint-arrow{
+  width:0;height:0;
+  border-left:6px solid transparent;
+  border-right:6px solid transparent;
+  border-top:7px solid var(--red);
+  margin-top:-1px;
+}
+.hint-pulse{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:70px;height:70px;
+  border-radius:50%;
+  border:2px solid rgba(227,0,15,.5);
+  animation:hintPulse 1.8s ease-out infinite;
+  pointer-events:none;
+}
+.hint-pulse-2{ animation-delay:.6s; }
+
+@keyframes hintFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+@keyframes hintPulse{
+  0%{transform:translate(-50%,-50%) scale(.4);opacity:.9}
+  100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}
+}
+
+/* ℹ glow when hint active */
+.info-btn.hint-glow{
+  animation:infoGlow 1s ease-in-out infinite;
+  background:var(--red) !important;
+  border-color:var(--red) !important;
+  color:#fff !important;
+}
+@keyframes infoGlow{
+  0%,100%{box-shadow:0 0 0 0 rgba(227,0,15,.7)}
+  50%{box-shadow:0 0 0 5px rgba(227,0,15,0)}
+}
+
+/* Info button */
+.info-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;margin-left:5px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  border-radius:50%;color:var(--muted);font-size:9px;font-weight:700;
+  cursor:pointer;vertical-align:middle;line-height:1;
+  transition:all .15s;padding:0;
+}
+.info-btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+
+/* Info modal */
+.info-overlay{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.info-overlay.open{opacity:1;pointer-events:all}
+.info-modal{
+  background:var(--dark2);border:1px solid var(--border);border-radius:14px;
+  width:520px;max-width:90vw;
+  box-shadow:0 20px 60px rgba(0,0,0,.7);
+  transform:translateY(12px);transition:transform .2s;
+}
+.info-overlay.open .info-modal{transform:translateY(0)}
+.info-modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 14px;border-bottom:1px solid var(--border);
+  font-size:14px;font-weight:800;color:#fff;
+}
+.info-close{
+  background:transparent;border:none;color:var(--muted);font-size:16px;
+  cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px;
+  transition:all .15s;
+}
+.info-close:hover{background:rgba(255,255,255,.08);color:#fff}
+.info-modal-body{padding:20px 20px 22px;font-size:13px;line-height:1.7;color:var(--text)}
+.info-step{
+  display:flex;gap:12px;margin-bottom:14px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:9px;padding:12px 14px;
+}
+.info-step-num{
+  flex-shrink:0;width:24px;height:24px;border-radius:50%;
+  background:var(--red);color:#fff;font-size:11px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;margin-top:1px;
+}
+.info-step-text strong{display:block;color:#fff;font-size:12px;margin-bottom:2px}
+.info-step-text span{color:var(--muted);font-size:12px}
+.info-note{
+  margin-top:14px;padding:10px 14px;
+  background:rgba(227,0,15,.08);border:1px solid rgba(227,0,15,.25);
+  border-radius:8px;font-size:12px;color:#f0a0a5;line-height:1.6;
+}
+
+/* Upload button */
+.upload-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 13px;
+  background:rgba(0,0,0,.18);
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:7px;
+  color:#fff;
+  font-size:11px;font-weight:700;
+  cursor:pointer;
+  transition:all .2s;
+  white-space:nowrap;
+}
+.upload-btn:hover{background:rgba(0,0,0,.32);border-color:rgba(255,255,255,.55)}
+.upload-btn.uploading{border-color:rgba(255,255,255,.6);opacity:.75;pointer-events:none}
+.upload-btn.success{border-color:#86efac;color:#86efac;background:rgba(34,197,94,.15)}
+.upload-btn.error{border-color:#fca5a5;color:#fca5a5;background:rgba(239,68,68,.12)}
+
+/* ── Enler paneli ── */
+.enler-panel{width:200px;min-width:200px;display:flex;flex-direction:column}
+.enler-body{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:0}
+.enler-body::-webkit-scrollbar{width:3px}
+.enler-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.enler-section{}
+.enler-label{font-size:9px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.enler-row{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:6px;transition:background .12s;margin-bottom:2px;cursor:default}
+.enler-row:hover{background:rgba(227,0,15,.06)}
+.enler-rank{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;flex-shrink:0}
+.enler-rank.gold{background:#f59e0b;color:#fff}
+.enler-rank.silver{background:#94a3b8;color:#fff}
+.enler-rank.bronze{background:#c2783a;color:#fff}
+.enler-rank.other{background:var(--dark3);color:var(--muted)}
+.enler-thumb{width:32px;height:32px;border-radius:5px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);background:var(--dark3);cursor:pointer;transition:transform .15s}
+.enler-thumb:hover{transform:scale(1.08)}
+.enler-thumb-ph{width:32px;height:32px;border-radius:5px;flex-shrink:0;background:var(--dark3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--border)}
+.enler-name{font-size:10px;color:var(--text);flex:1;line-height:1.3;word-break:break-word}
+.enler-val{font-size:10px;font-weight:800;color:var(--red);flex-shrink:0}
+
+/* Foto lightbox */
+#fotoLightbox{position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#fotoLightbox.open{opacity:1;pointer-events:all}
+#fotoLightbox img{max-width:90vw;max-height:85vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.8)}
+#fotoLightboxCaption{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;font-weight:600;background:rgba(0,0,0,.6);padding:6px 16px;border-radius:20px;white-space:nowrap}
+
+/* ── Spotlight hint ── */
+.spot-ring{
+  position:fixed;transform:translate(-50%,-50%);
+  width:50px;height:50px;border-radius:50%;
+  border:2px solid rgba(227,0,15,.7);
+  pointer-events:none;z-index:9991;
+  animation:spotPulse 1.5s ease-out infinite;
+}
+@keyframes spotPulse{
+  0%{transform:translate(-50%,-50%) scale(.5);opacity:.9}
+  100%{transform:translate(-50%,-50%) scale(2.2);opacity:0}
+}
+
+#spotCard{
+  position:fixed;transform:translateX(-50%);
+  background:var(--dark2);border:1px solid rgba(227,0,15,.5);
+  border-radius:14px;padding:18px 22px 14px;
+  width:340px;max-width:90vw;
+  box-shadow:0 12px 40px rgba(0,0,0,.8),0 0 0 1px rgba(227,0,15,.2);
+  z-index:9992;text-align:center;
+  animation:spotCardIn .35s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes spotCardIn{
+  from{opacity:0;transform:translateX(-50%) translateY(-12px) scale(.92)}
+  to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+}
+.spot-arrows{
+  display:flex;justify-content:space-between;
+  font-size:22px;margin-bottom:6px;
+  animation:spotArrow 1s ease-in-out infinite alternate;
+}
+@keyframes spotArrow{
+  from{transform:translateY(0)}
+  to{transform:translateY(-5px)}
+}
+.spot-arrow-left,.spot-arrow-right{color:var(--red);opacity:.9;text-shadow:0 0 10px rgba(227,0,15,.7)}
+.spot-title{
+  font-size:15px;font-weight:800;color:#fff;margin-bottom:8px;
+}
+.spot-desc{
+  font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px;
+}
+.spot-desc strong{color:var(--text)}
+.spot-hint{
+  font-size:10px;color:#555;margin-bottom:10px;
+}
+.spot-timer{
+  height:3px;background:var(--border);border-radius:2px;overflow:hidden;
+}
+.spot-timer-bar{
+  height:100%;width:100%;background:var(--red);border-radius:2px;
+  transition:width 10s linear;
+}
+
+/* Toast notification */
+.upload-toast{
+  position:fixed;top:60px;right:20px;z-index:9999;
+  background:var(--dark2);border:1px solid var(--border);border-radius:10px;
+  padding:14px 18px;font-size:12px;color:var(--text);
+  box-shadow:0 8px 30px rgba(0,0,0,.6);
+  opacity:0;transform:translateY(-8px);
+  transition:opacity .25s,transform .25s;
+  pointer-events:none;min-width:240px;
+}
+.upload-toast.show{opacity:1;transform:translateY(0)}
+.upload-toast.ok{border-color:var(--green)}
+.upload-toast.err{border-color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+<div id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logos">
+      <img src="Henkel-Logo.svg.png" alt="Henkel" onerror="this.style.display='none'" style="max-height:40px">
+    </div>
+    <div class="sb-title">Teşhir Analiz Paneli</div>
+  </div>
+
+  <div class="sb-body" id="filterSections">
+    <!-- Accordion sections injected by JS -->
+  </div>
+
+  <div class="sb-footer">
+    <button class="clear-btn" onclick="clearAll()">✕ Tümünü Seç / Temizle</button>
+  </div>
+</div>
+
+<!-- ══ MAIN ══════════════════════════════════════════════ -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-title">Henkel <span>Teşhir</span> Dashboard</div>
+    <div class="topbar-right">
+      <div class="loading-badge" id="loadingBadge"><div class="spinner"></div>Yükleniyor…</div>
+      <div class="last-update" id="lastUpdate">—</div>
+
+      <!-- Görseller button -->
+      <button class="upload-btn" onclick="openGorseller()" title="Filtreye göre tüm görseller">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Görseller
+      </button>
+
+      <!-- Theme toggle -->
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Tema değiştir">
+        <span class="theme-toggle-icon" id="themeIcon">🌙</span>
+        <span id="themeLabel">Gece Modu</span>
+      </button>
+
+      <!-- Upload button -->
+      <input type="file" id="excelInput" accept=".xlsx" style="display:none" onchange="uploadExcel(this)">
+      <button class="upload-btn" onclick="document.getElementById('excelInput').click()" title="Yeni Excel dosyası yükle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Excel Yükle
+      </button>
+    </div>
+
+    <!-- Upload toast -->
+    <div id="uploadToast" class="upload-toast"></div>
+
+<!-- Info Modal -->
+<div id="infoOverlay" class="info-overlay" onclick="closeInfo()">
+  <div class="info-modal" onclick="event.stopPropagation()">
+    <div class="info-modal-header">
+      <span id="infoTitle"></span>
+      <button class="info-close" onclick="closeInfo()">✕</button>
+    </div>
+    <div class="info-modal-body" id="infoBody"></div>
+  </div>
+</div>
+  </div>
+
+  <div class="content">
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi" style="--kc:var(--red)">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-label">
+          Benzersiz Teşhir
+          <button class="info-btn" onclick="openInfo('benzersiz')" title="Nasıl hesaplanır?">ℹ</button>
+        </div>
+        <div class="kpi-value" id="kpi_b">—</div>
+        <div class="kpi-sub">Unique teşhir sayısı</div>
+      </div>
+      <div class="kpi" style="--kc:#8b5cf6">
+        <div class="kpi-icon">🗓️</div>
+        <div class="kpi-label">
+          Son Ziyaret Teşhir
+          <button class="info-btn" onclick="openInfo('sonziyaret')" title="Nasıl hesaplanır?">ℹ</button>
+        </div>
+        <div class="kpi-value" id="kpi_sv">—</div>
+        <div class="kpi-sub">Son ziyaret bazlı</div>
+      </div>
+      <div class="kpi" style="--kc:var(--blue)">
+        <div class="kpi-icon">📍</div>
+        <div class="kpi-label">Aktif Nokta</div>
+        <div class="kpi-value" id="kpi_n">—</div>
+        <div class="kpi-sub">Ziyaret edilen lokasyon</div>
+      </div>
+      <div class="kpi" style="--kc:var(--green)">
+        <div class="kpi-icon">🗺️</div>
+        <div class="kpi-label">Rut Nokta</div>
+        <div class="kpi-value" id="kpi_r">—</div>
+        <div class="kpi-sub">Güncel rut planı</div>
+      </div>
+      <div class="kpi" style="--kc:var(--yellow)">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-label">Kapsama</div>
+        <div class="kpi-value" id="kpi_cov">—</div>
+        <div class="kpi-sub">Aktif / Rut nokta</div>
+      </div>
+      <div class="kpi" style="--kc:#06b6d4">
+        <div class="kpi-icon">🚗</div>
+        <div class="kpi-label">Toplam Ziyaret</div>
+        <div class="kpi-value" id="kpi_pgn">—</div>
+        <div class="kpi-sub">Tekil PGN sayısı</div>
+      </div>
+    </div>
+
+    <!-- Harita + Enler paneli -->
+    <div class="grid-map">
+      <div style="display:flex;gap:12px;align-items:stretch">
+
+        <!-- Harita kartı -->
+        <div class="card" style="flex:1;min-width:0">
+          <div class="card-header">
+            <span class="card-title">🇹🇷 Türkiye Teşhir Haritası</span>
+            <div class="map-metric" style="border:none;padding:0">
+              <button class="metric-btn active" onclick="setMapMetric('benzersiz',this)">Benzersiz</button>
+              <button class="metric-btn" onclick="setMapMetric('sv',this)">Son Ziyaret</button>
+              <button class="metric-btn" onclick="setMapMetric('rut',this)">Rut Nokta</button>
+              <button class="metric-btn" onclick="setMapMetric('nokta',this)">Aktif Nokta</button>
+            </div>
+          </div>
+          <div id="map"></div>
+          <div class="map-legend">
+            <span><span class="ldot" style="background:#E3000F"></span>Yüksek</span>
+            <span><span class="ldot" style="background:#ff8c00"></span>Orta-Yüksek</span>
+            <span><span class="ldot" style="background:#f5d020"></span>Orta</span>
+            <span><span class="ldot" style="background:#3b82f6"></span>Düşük</span>
+          </div>
+        </div>
+
+        <!-- Enler paneli -->
+        <div class="card enler-panel">
+          <div class="card-header" style="flex-shrink:0">
+            <span class="card-title">🏆 Enler</span>
+            <div class="tab-bar">
+              <button class="tab-btn active" onclick="switchEnler('u',this)">Benzersiz</button>
+              <button class="tab-btn" onclick="switchEnler('sv',this)">Son Ziyaret</button>
+            </div>
+          </div>
+          <div class="enler-body">
+            <div class="enler-section">
+              <div class="enler-label">📍 En İyi Nokta</div>
+              <div id="enler_nokta"></div>
+            </div>
+            <div class="enler-section" style="margin-top:10px">
+              <div class="enler-label">👥 En İyi Supervisor</div>
+              <div id="enler_spv"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Trend + Ürün + Teşhir Tipi -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 Aylık Trend</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTrend('benzersiz',this)">Benzersiz</button>
+            <button class="tab-btn" onclick="switchTrend('sv',this)">Son Ziyaret</button>
+            <button class="tab-btn" onclick="switchTrend('both',this)">İkisi</button>
+          </div>
+        </div>
+        <div class="card-body"><div class="ch-wrap-lg"><canvas id="chart_trend"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Ürün Dağılımı</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchChart('urun','u',this)">Benzersiz</button>
+            <button class="tab-btn" onclick="switchChart('urun','sv',this)">Son Ziyaret</button>
+          </div>
+        </div>
+        <div class="card-body"><div class="ch-wrap-lg"><canvas id="chart_urun"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Teşhir Tipi Dağılımı</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchChart('teshir','u',this)">Benzersiz</button>
+            <button class="tab-btn" onclick="switchChart('teshir','sv',this)">Son Ziyaret</button>
+          </div>
+        </div>
+        <div class="card-body"><div class="ch-wrap-lg"><canvas id="chart_teshir"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- Kanal + Bölge + Supervisor -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Kanal Dağılımı</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchChart('kanal','u',this)">Benzersiz</button>
+            <button class="tab-btn" onclick="switchChart('kanal','sv',this)">Son Ziyaret</button>
+          </div>
+        </div>
+        <div class="card-body"><div class="ch-wrap"><canvas id="chart_kanal"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Bölge Dağılımı</span></div>
+        <div class="card-body"><div class="ch-wrap"><canvas id="chart_bolge"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Supervisor Performansı</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchChart('supervisor','u',this)">Benzersiz</button>
+            <button class="tab-btn" onclick="switchChart('supervisor','sv',this)">Son Ziyaret</button>
+          </div>
+        </div>
+        <div class="card-body"><div class="ch-wrap"><canvas id="chart_supervisor"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Foto lightbox -->
+<div id="fotoLightbox" onclick="closeLightbox()">
+  <img id="fotoLightboxImg" src="" alt="">
+  <div id="fotoLightboxCaption"></div>
+</div>
+
+<script>
+// ── Turkey city coords ───────────────────────────────────
+const CITY_COORDS = {
+  "İstanbul":[41.015,28.979],
+  "Ankara":[39.920,32.854],"İzmir":[38.423,27.142],
+  "Bursa":[40.183,29.067],"Antalya":[36.896,30.713],"Konya":[37.871,32.485],
+  "Gaziantep":[37.066,37.378],"Kocaeli":[40.763,29.919],"Mersin":[36.801,34.635],
+  "Diyarbakır":[37.925,40.209],"Sakarya":[40.753,30.402],"Manisa":[38.619,27.429],
+  "Muğla":[37.215,28.363],"Balıkesir":[39.649,27.881],"Aydın":[37.844,27.845],
+  "Adana":[37.000,35.321],"Samsun":[41.286,36.330],"Tekirdağ":[40.978,27.515],
+  "Eskişehir":[39.777,30.521],"Denizli":[37.773,29.086],"Malatya":[38.353,38.318],
+  "Kayseri":[38.731,35.478],"Trabzon":[40.982,39.717],"Kahramanmaraş":[37.585,36.937],
+  "Erzurum":[39.905,41.267],"Şanlıurfa":[37.159,38.796],"Aksaray":[38.368,34.036],
+  "Batman":[37.881,41.133],"Düzce":[40.844,31.162],"Edirne":[41.677,26.555],
+  "Elazığ":[38.676,39.223],"Giresun":[40.912,38.389],"Hatay":[36.200,36.160],
+  "Isparta":[37.764,30.554],"Kütahya":[39.420,29.985],"Kırklareli":[41.735,27.226],
+  "Mardin":[37.313,40.737],"Ordu":[40.985,37.879],"Rize":[41.020,40.524],
+  "Sivas":[39.747,37.015],"Tokat":[40.313,36.554],"Uşak":[38.683,29.408],
+  "Van":[38.494,43.380],"Yalova":[40.651,29.274],"Zonguldak":[41.456,31.789],
+  "Çanakkale":[40.153,26.414],"Çorum":[40.549,34.954],
+  "Afyon":[38.757,30.540],"Afyonkarahisar":[38.757,30.540],
+  "Amasya":[40.649,35.833]
+};
+
+// ── State ────────────────────────────────────────────────
+const API = location.protocol === 'file:' ? 'http://localhost:8503' : window.location.origin;
+let apiData = null;
+let mapMetric = 'benzersiz';
+let mapMarkers = [];
+let trendMode = 'benzersiz';
+let chartRefs = {};
+let chartModes = {teshir:'u', urun:'u', kanal:'u', supervisor:'u'};
+let enlerMode = 'u';
+let filterDefs = [];  // [{key, label, icon, items:[{v,l}]}]
+
+// ── Theme ─────────────────────────────────────────────────
+let isNight = false;
+
+const TILE_DARK  = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const TILE_LIGHT = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+let tileLayer = null;
+
+function toggleTheme() {
+  isNight = !isNight;
+  document.body.classList.toggle('night', isNight);
+  document.getElementById('themeIcon').textContent  = isNight ? '☀️' : '🌙';
+  document.getElementById('themeLabel').textContent = isNight ? 'Gündüz Modu' : 'Gece Modu';
+  // Swap map tiles
+  if (tileLayer) map.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(isNight ? TILE_DARK : TILE_LIGHT, {maxZoom:18}).addTo(map);
+  // Re-render charts with updated colors
+  renderCharts();
+}
+
+// ── Map init ─────────────────────────────────────────────
+const TR_BOUNDS = L.latLngBounds(L.latLng(35.2, 25.0), L.latLng(43.0, 46.0));
+const map = L.map('map', {
+  center: [39.0, 36.0],
+  zoom: 6,
+  minZoom: 6,
+  maxZoom: 10,
+  maxBounds: TR_BOUNDS,
+  maxBoundsViscosity: 1.0,
+  zoomControl: true,
+  attributionControl: false
+});
+tileLayer = L.tileLayer(TILE_LIGHT, {maxZoom:18}).addTo(map);
+
+// ── Build sidebar filters ────────────────────────────────
+function buildFilters(opts) {
+  const MONTH_TR = {1:'Ocak',2:'Şubat',3:'Mart',4:'Nisan',5:'Mayıs',6:'Haziran',
+                   7:'Temmuz',8:'Ağustos',9:'Eylül',10:'Ekim',11:'Kasım',12:'Aralık'};
+  filterDefs = [
+    {key:'yil',       label:'Yıl',               icon:'📅', items: opts.yil.map(v=>({v:String(v),l:String(v)}))},
+    {key:'ay',        label:'Ay',                icon:'📅', items: opts.ay.map(o=>({v:String(o.v),l:o.l}))},
+    {key:'bolge',     label:'Bölge',             icon:'🗺️', items: opts.bolge.map(v=>({v,l:v}))},
+    {key:'sehir',     label:'Şehir',             icon:'🏙️', items: opts.sehir.map(v=>({v,l:v}))},
+    {key:'bolge_y',   label:'Bölge Yöneticisi',  icon:'👔', items: opts.bolge_y.map(v=>({v,l:v}))},
+    {key:'supervisor',label:'Supervisor',        icon:'👥', items: opts.supervisor.map(v=>({v,l:v}))},
+    {key:'personel',  label:'Saha Personeli',    icon:'🧑', items: opts.personel.map(v=>({v,l:v}))},
+    {key:'kanal',     label:'Kanal',             icon:'🏪', items: opts.kanal.map(v=>({v,l:v}))},
+    {key:'teshir',    label:'Teşhir Tipi',       icon:'📦', items: opts.teshir.map(v=>({v,l:v}))},
+    {key:'urun',      label:'Ürün',              icon:'🧴', items: opts.urun.map(v=>({v,l:v}))},
+    {key:'kat3',      label:'Ürün Kategorisi',   icon:'🏷️', items: opts.kat3.map(v=>({v,l:v}))},
+    {key:'aktivite',  label:'Aktivite Türü',     icon:'⚡', items: opts.aktivite.map(v=>({v,l:v}))},
+  ];
+
+  const container = document.getElementById('filterSections');
+  container.innerHTML = '';
+
+  filterDefs.forEach((fd, idx) => {
+    const sec = document.createElement('div');
+    sec.className = 'acc-section' + (idx < 4 ? ' open' : '');
+    sec.dataset.key = fd.key;
+
+    const count = fd.items.length;
+    sec.innerHTML = `
+      <div class="acc-head" onclick="toggleAcc(this.parentElement)">
+        <div class="acc-head-left">
+          <span class="acc-icon">${fd.icon}</span>
+          <span>${fd.label}</span>
+          <span id="badge_${fd.key}">0/${count}</span>
+        </div>
+        <span class="acc-arrow">›</span>
+      </div>
+      <div class="acc-body">
+        ${count > 6 ? `<input class="filter-search" placeholder="Ara…" oninput="filterSearch(this,'${fd.key}')">` : ''}
+        <div class="sel-btns">
+          <button class="sel-btn" onclick="selAll('${fd.key}',false)">Tümü</button>
+          <button class="sel-btn" onclick="selAll('${fd.key}',true)">Tümünü Seç</button>
+        </div>
+        <div class="cb-list" id="cblist_${fd.key}">
+          ${fd.items.map(item => `
+            <label class="cb-item">
+              <input type="checkbox" name="${fd.key}" value="${escHtml(item.v)}">
+              <label>${escHtml(item.l)}</label>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    container.appendChild(sec);
+
+    // Update badge on change — debounce ile API çağrısı geciktiriliyor
+    sec.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener('change', () => { updateBadge(fd.key, fd.items.length); scheduleApply(); });
+    });
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleAcc(el) {
+  el.classList.toggle('open');
+}
+
+function filterSearch(input, key) {
+  const q = input.value.toLowerCase();
+  const list = document.getElementById('cblist_' + key);
+  list.querySelectorAll('.cb-item').forEach(item => {
+    const lbl = item.querySelector('label').textContent.toLowerCase();
+    item.style.display = lbl.includes(q) ? '' : 'none';
+  });
+}
+
+function selAll(key, checked) {
+  document.querySelectorAll(`input[name="${key}"]`).forEach(cb => cb.checked = checked);
+  const fd = filterDefs.find(f => f.key === key);
+  updateBadge(key, fd ? fd.items.length : 0);
+  scheduleApply();
+}
+
+function updateBadge(key, total) {
+  const checked = document.querySelectorAll(`input[name="${key}"]:checked`).length;
+  const badge = document.getElementById('badge_' + key);
+  if (badge) badge.textContent = `${checked}/${total}`;
+}
+
+function clearAll() {
+  // Tüm seçimleri kaldır (= filtre yok = hepsi gelir), tek API isteği gönder
+  filterDefs.forEach(fd => {
+    document.querySelectorAll(`input[name="${fd.key}"]`).forEach(cb => cb.checked = false);
+    updateBadge(fd.key, fd.items.length);
+  });
+  scheduleApply();
+}
+
+// ── Debounce: son değişiklikten 400ms sonra tek istek ────
+let _applyTimer = null;
+let _applyController = null;
+function scheduleApply() {
+  clearTimeout(_applyTimer);
+  _applyTimer = setTimeout(applyFilters, 400);
+}
+
+// ── Get filter values ────────────────────────────────────
+function getFilters() {
+  const result = {};
+  filterDefs.forEach(fd => {
+    const vals = [...document.querySelectorAll(`input[name="${fd.key}"]:checked`)].map(cb => cb.value);
+    result[fd.key] = vals;
+  });
+  return result;
+}
+
+// ── Apply filters ────────────────────────────────────────
+async function applyFilters() {
+  // Önceki isteği iptal et
+  if (_applyController) _applyController.abort();
+  _applyController = new AbortController();
+
+  document.getElementById('loadingBadge').style.display = 'flex';
+  try {
+    const filters = getFilters();
+    filters.yil = filters.yil.map(Number);
+    filters.ay  = filters.ay.map(Number);
+
+    const res = await fetch(API+'/api/data', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(filters),
+      signal: _applyController.signal
+    });
+    apiData = await res.json();
+    renderAll();
+    document.getElementById('lastUpdate').textContent = 'Güncellendi: ' + new Date().toLocaleTimeString('tr');
+  } catch(e) {
+    if (e.name !== 'AbortError') alert('Sunucu bağlantı hatası: ' + e.message);
+  }
+  document.getElementById('loadingBadge').style.display = 'none';
+}
+
+// ── Load options & build sidebar ─────────────────────────
+async function loadOptions() {
+  const res = await fetch(API+'/api/options');
+  const opts = await res.json();
+  buildFilters(opts);
+  applyFilters();
+}
+
+// ── Render ───────────────────────────────────────────────
+function renderAll() {
+  if (!apiData) return;
+  const k = apiData.kpi;
+  document.getElementById('kpi_b').textContent   = k.benzersiz.toLocaleString('tr');
+  document.getElementById('kpi_sv').textContent  = k.sv_count.toLocaleString('tr');
+  document.getElementById('kpi_n').textContent   = k.aktif_nokta.toLocaleString('tr');
+  document.getElementById('kpi_r').textContent   = k.rut_nokta.toLocaleString('tr');
+  document.getElementById('kpi_cov').textContent = '%' + k.coverage;
+  document.getElementById('kpi_pgn').textContent = k.toplam_pgn.toLocaleString('tr');
+  renderMap();
+  renderCharts();
+  renderEnler();
+}
+
+// ── Map label directions (üst üste binmeyi önlemek için) ─
+// 'below'=daire altı(default), 'above'=üstü, 'left'=solu, 'right'=sağı
+const LABEL_DIR = {
+  'İstanbul':        'above',
+  'Tekirdağ':        'left',
+  'Kırklareli':      'above',
+  'Edirne':          'left',
+  'Çanakkale':       'left',
+  'Kocaeli':         'right',
+  'Sakarya':         'right',
+  'Düzce':           'right',
+  'Yalova':          'right',
+  'Bursa':           'below',
+  'Balıkesir':       'below',
+  'Van':             'right',
+  'Erzurum':         'above',
+  'Rize':            'above',
+  'Trabzon':         'above',
+};
+
+function labelAnchor(dir, radius) {
+  // iconSize=[90,30]; anchor = nokta içi icon koordinatı (o nokta markere yapışır)
+  switch(dir) {
+    case 'above': return [45, 30 + radius + 4]; // alt-orta dairenin üstüne yapışır → etiket yukarıda
+    case 'left':  return [94 + radius, 15];      // sağ-kenar dairenin soluna → etiket solda
+    case 'right': return [-radius - 4, 15];      // sol-kenar dairenin sağına → etiket sağda
+    default:      return [45, -radius - 2];      // üst-orta dairenin altına → etiket aşağıda
+  }
+}
+
+// ── Map ──────────────────────────────────────────────────
+function setMapMetric(m, btn) {
+  mapMetric = m;
+  document.querySelectorAll('.metric-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMap();
+}
+
+function getColor(r) {
+  if (r > .7) return '#E3000F';
+  if (r > .4) return '#ff8c00';
+  if (r > .1) return '#f5d020';
+  return '#3b82f6';
+}
+
+function renderMap() {
+  mapMarkers.forEach(m => map.removeLayer(m));
+  mapMarkers = [];
+  if (!apiData?.cities) return;
+  const vals = apiData.cities.map(c => c[mapMetric]||0);
+  const maxV = Math.max(...vals, 1);
+
+  apiData.cities.forEach(c => {
+    const coord = CITY_COORDS[c.sehir];
+    if (!coord) return;
+    const val = c[mapMetric]||0;
+    if (val===0) return;
+    const ratio = val/maxV;
+    const radius = 5 + ratio*26;
+    const color  = getColor(ratio);
+
+    // Circle
+    const circle = L.circleMarker(coord, {
+      radius,
+      fillColor: color,
+      color:'rgba(0,0,0,.5)', weight:1, fillOpacity:.80
+    });
+
+    // Hover tooltip (tüm metrikler)
+    circle.bindTooltip(`
+      <div style="font-weight:700;margin-bottom:4px">${c.sehir}</div>
+      <div>📊 Benzersiz: <b>${c.benzersiz.toLocaleString('tr')}</b></div>
+      <div>🗓️ Son Ziyaret: <b>${c.sv.toLocaleString('tr')}</b></div>
+      <div>📍 Aktif Nokta: <b>${c.nokta.toLocaleString('tr')}</b></div>
+      <div>🗺️ Rut Nokta: <b>${c.rut.toLocaleString('tr')}</b></div>
+    `,{className:'leaflet-tooltip-custom', sticky:true});
+
+    // Kalıcı etiket — şehir adı + değer
+    const dir = LABEL_DIR[c.sehir] || 'below';
+    const anchor = labelAnchor(dir, radius);
+    const lblColor = isNight ? '#fff' : '#111318';
+    const lblShadow = isNight
+      ? '0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.9)'
+      : '0 1px 2px rgba(255,255,255,.9),0 0 5px rgba(255,255,255,.8)';
+    const textAlign = dir === 'left' ? 'right' : dir === 'right' ? 'left' : 'center';
+    const labelHtml = `
+      <div style="
+        text-align:${textAlign};
+        line-height:1.2;
+        pointer-events:none;
+        text-shadow:${lblShadow};
+        white-space:nowrap;
+      ">
+        <div style="font-size:10px;font-weight:700;color:${lblColor};letter-spacing:.3px;">${c.sehir}</div>
+        <div style="font-size:11px;font-weight:800;color:${color};">${val.toLocaleString('tr')}</div>
+      </div>`;
+
+    const label = L.marker(coord, {
+      icon: L.divIcon({
+        className: '',
+        html: labelHtml,
+        iconSize: [90, 30],
+        iconAnchor: anchor
+      }),
+      interactive: false
+    });
+
+    circle.addTo(map);
+    label.addTo(map);
+    mapMarkers.push(circle, label);
+  });
+}
+
+// ── Charts ───────────────────────────────────────────────
+const RED='#E3000F', COLORS=['#E3000F','#3b82f6','#22c55e','#f59e0b','#8b5cf6','#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#a855f7','#fb923c'];
+function themeText(){ return isNight?'#e8eaf0':'#1a1d26'; }
+function themeMuted(){ return isNight?'#8b90a0':'#6b7280'; }
+function themeGrid(){ return isNight?'#2e3340':'#d1d5de'; }
+
+function destroyChart(id){if(chartRefs[id]){chartRefs[id].destroy();delete chartRefs[id]}}
+
+function makeHBar(id,labels,values,color=RED){
+  destroyChart(id);
+  chartRefs[id]=new Chart(document.getElementById('chart_'+id),{
+    type:'bar',
+    data:{labels,datasets:[{data:values,backgroundColor:color,borderRadius:4,borderSkipped:false}]},
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('tr')}},
+        datalabels:{
+          anchor:'end', align:'end',
+          color:themeText(),
+          font:{size:10,weight:'700'},
+          formatter:v=>v===0?'':v.toLocaleString('tr'),
+          clip:false
+        }
+      },
+      scales:{
+        x:{grid:{color:themeGrid()},ticks:{color:themeMuted(),font:{size:10}},
+           afterDataLimits:scale=>{scale.max=scale.max*1.12}},
+        y:{grid:{display:false},ticks:{color:themeText(),font:{size:11}}}
+      }
+    },
+    plugins:[ChartDataLabels]
+  });
+}
+
+function makeDoughnut(id,labels,values){
+  destroyChart(id);
+  const total=values.reduce((a,b)=>a+b,0);
+  chartRefs[id]=new Chart(document.getElementById('chart_'+id),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:values,backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{
+        legend:{position:'right',labels:{color:themeMuted(),font:{size:10},padding:8,boxWidth:10}},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw.toLocaleString('tr')}`}},
+        datalabels:{
+          color:'#fff',
+          font:{size:10,weight:'700'},
+          formatter:(v,ctx)=>{
+            const pct=total>0?Math.round(v/total*100):0;
+            return pct+'%';
+          },
+          textStrokeColor:'rgba(0,0,0,.8)',
+          textStrokeWidth:3
+        }
+      }
+    },
+    plugins:[ChartDataLabels]
+  });
+}
+
+function makeLine(id,labels,datasets){
+  destroyChart(id);
+  chartRefs[id]=new Chart(document.getElementById('chart_'+id),{
+    type:'bar',data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:themeMuted(),font:{size:11}}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw.toLocaleString('tr')}`}},
+        datalabels:{
+          anchor:'end', align:'top',
+          color:themeText(),
+          font:{size:9,weight:'700'},
+          formatter:v=>v===0?'':v.toLocaleString('tr'),
+          clip:false
+        }
+      },
+      scales:{
+        x:{grid:{color:themeGrid()},ticks:{color:themeMuted(),font:{size:10}}},
+        y:{grid:{color:themeGrid()},ticks:{color:themeMuted(),font:{size:10}},
+           afterDataLimits:scale=>{scale.max=scale.max*1.1}}
+      }
+    },
+    plugins:[ChartDataLabels]
+  });
+}
+
+function switchChart(name,mode,btn){
+  chartModes[name]=mode;
+  btn.closest('.tab-bar').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+function switchTrend(mode,btn){
+  trendMode=mode;
+  btn.closest('.tab-bar').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+function renderCharts(){
+  if(!apiData) return;
+  const d=apiData;
+  const vc=key=>({labels:(d[key]||[]).map(x=>x.k), vals:(d[key]||[]).map(x=>x.v)});
+
+  let t=vc('teshir_'+chartModes.teshir); makeHBar('teshir',t.labels,t.vals,RED);
+  let u=vc('urun_'+chartModes.urun);     makeHBar('urun',u.labels,u.vals,'#8b5cf6');
+  let k=vc('kanal_'+chartModes.kanal);   makeDoughnut('kanal',k.labels,k.vals);
+  let b=vc('bolge_u');                   makeDoughnut('bolge',b.labels,b.vals);
+  let s=vc('supervisor_'+chartModes.supervisor); makeHBar('supervisor',s.labels,s.vals,'#06b6d4');
+
+  const labels=d.trend.map(x=>x.label);
+  if(trendMode==='both'){
+    makeLine('trend',labels,[
+      {label:'Benzersiz',   data:d.trend.map(x=>x.benzersiz),backgroundColor:'#E3000Fcc',borderRadius:3},
+      {label:'Son Ziyaret', data:d.trend.map(x=>x.sv),       backgroundColor:'#8b5cf6cc',borderRadius:3}
+    ]);
+  } else {
+    const key=trendMode, color=key==='benzersiz'?'#E3000Fcc':'#8b5cf6cc';
+    const lbl=key==='benzersiz'?'Benzersiz Teşhir':'Son Ziyaret Teşhir';
+    makeLine('trend',labels,[{label:lbl,data:d.trend.map(x=>x[key]),backgroundColor:color,borderRadius:3}]);
+  }
+}
+
+// ── Info Modal ────────────────────────────────────────────
+const INFO_CONTENT = {
+  benzersiz: {
+    title: '📊 Benzersiz Teşhir — Nasıl Hesaplanır?',
+    steps: [
+      {
+        num: '1',
+        title: 'Her satır bir teşhir kaydıdır',
+        desc: 'Her satır; bir lokasyonda, belirli bir teşhir tipiyle, belirli bir üründe yapılmış bir teşhiri temsil eder.'
+      },
+      {
+        num: '2',
+        title: 'Birleşik anahtar oluşturulur',
+        desc: 'Lokasyon + Teşhir Tipi + Aktivite + Ürün + Ürün Kategorisi + Konum alanları birleştirilerek her teşhire özgü bir anahtar üretilir (AYLIK UNIQUE sütunu).'
+      },
+      {
+        num: '3',
+        title: 'Tekrarlayan anahtarlar ezilir',
+        desc: 'Aynı anahtara sahip birden fazla satır varsa (aynı lokasyonda aynı teşhir farklı tarihlerde tekrar girilmiş) bunlar tek bir teşhir olarak sayılır.'
+      },
+      {
+        num: '4',
+        title: 'Filtreler uygulanır',
+        desc: 'Soldaki filtreler (dönem, bölge, kanal vb.) uygulandıktan sonra kalan benzersiz anahtar sayısı sonuç olarak gösterilir.'
+      }
+    ],
+    note: '💡 Aynı mağazada aynı ürünle aynı teşhir tipi seçiliyorsa, farklı tarihlerde girilmiş olsa bile <strong>tek teşhir</strong> sayılır.'
+  },
+  sonziyaret: {
+    title: '🗓️ Son Ziyaret Teşhir — Nasıl Hesaplanır?',
+    steps: [
+      {
+        num: '1',
+        title: 'Her lokasyon için son ziyaret tarihi bulunur',
+        desc: 'Seçili dönem filtresindeki veriler içinde her lokasyonun en son ziyaret edildiği tarih tespit edilir.'
+      },
+      {
+        num: '2',
+        title: 'Yalnızca o tarihe ait satırlar alınır',
+        desc: 'İlgili lokasyonda son ziyaret tarihine ait tüm teşhir satırları seçilir. Önceki ziyaretler hesaba katılmaz.'
+      },
+      {
+        num: '3',
+        title: 'Tekrar edenler ezilmez',
+        desc: 'Aynı ziyarette aynı teşhir kombinasyonu birden fazla girilmişse, bu kasıtlı bir çift giriş olarak kabul edilir ve her biri ayrı sayılır.'
+      },
+      {
+        num: '4',
+        title: 'Filtreler uygulanır',
+        desc: 'Soldaki filtreler uygulandıktan sonra kalan son ziyaret satırlarının toplam sayısı sonuç olarak gösterilir.'
+      }
+    ],
+    note: '💡 Benzersiz teşhirden farkı: Benzersiz, tüm dönemde aynı teşhiri bir kez sayar. Son Ziyaret ise her nokta için yalnızca en güncel ziyaretin anlık görüntüsünü verir — aynı ziyarette çift giriş varsa çift sayar.'
+  }
+};
+
+function openInfo(type) {
+  const c = INFO_CONTENT[type];
+  document.getElementById('infoTitle').textContent = c.title;
+  document.getElementById('infoBody').innerHTML =
+    c.steps.map(s => `
+      <div class="info-step">
+        <div class="info-step-num">${s.num}</div>
+        <div class="info-step-text">
+          <strong>${s.title}</strong>
+          <span>${s.desc}</span>
+        </div>
+      </div>
+    `).join('') +
+    `<div class="info-note">${c.note}</div>`;
+  document.getElementById('infoOverlay').classList.add('open');
+}
+
+function closeInfo() {
+  document.getElementById('infoOverlay').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeInfo(); });
+
+// ── Excel Upload ──────────────────────────────────────────
+let toastTimer = null;
+
+function showToast(msg, type='ok') {
+  const t = document.getElementById('uploadToast');
+  t.textContent = msg;
+  t.className = 'upload-toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'upload-toast', type === 'ok' ? 3500 : 5000);
+}
+
+async function uploadExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';  // reset so same file can be re-uploaded
+
+  const btn = document.querySelector('.upload-btn');
+  btn.classList.add('uploading');
+  btn.innerHTML = `<div class="spinner" style="border-top-color:var(--yellow)"></div> Yükleniyor…`;
+  showToast(`📤 "${file.name}" yükleniyor…`, 'ok');
+
+  const form = new FormData();
+  form.append('file', file);
+
+  try {
+    const res  = await fetch(API + '/api/upload', {method:'POST', body: form});
+    const data = await res.json();
+
+    if (data.ok) {
+      btn.classList.remove('uploading');
+      btn.classList.add('success');
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Excel Yükle`;
+      showToast(`✅ "${data.file}" kaydedildi. ${data.rows.toLocaleString('tr')} satır yüklendi.`, 'ok');
+      setTimeout(() => btn.classList.remove('success'), 3000);
+      // Rebuild filter options with new data and refresh
+      const opts = await (await fetch(API+'/api/options')).json();
+      buildFilters(opts);
+      applyFilters();
+    } else {
+      throw new Error(data.error || 'Bilinmeyen hata');
+    }
+  } catch(e) {
+    btn.classList.remove('uploading');
+    btn.classList.add('error');
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Excel Yükle`;
+    showToast(`❌ Hata: ${e.message}`, 'err');
+    setTimeout(() => btn.classList.remove('error'), 4000);
+  }
+}
+
+// ── Enler paneli ─────────────────────────────────────────
+function switchEnler(mode, btn) {
+  enlerMode = mode;
+  btn.closest('.tab-bar').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderEnler();
+}
+
+function openLightbox(url, name) {
+  document.getElementById('fotoLightboxImg').src = url;
+  document.getElementById('fotoLightboxCaption').textContent = name;
+  document.getElementById('fotoLightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('fotoLightbox').classList.remove('open');
+  document.getElementById('fotoLightboxImg').src = '';
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLightbox(); });
+
+function renderEnler() {
+  if (!apiData) return;
+  const noktaData = apiData['lokasyon_' + enlerMode] || [];
+  const spvData   = apiData['supervisor_' + enlerMode] || [];
+
+  function buildNokta(data, containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const medals = ['gold','silver','bronze'];
+    el.innerHTML = data.slice(0, 8).map((item, i) => {
+      const rankClass = medals[i] || 'other';
+      const rankLabel = i < 3 ? ['🥇','🥈','🥉'][i] : (i + 1);
+      const foto = item.foto || '';
+      const thumbHtml = foto
+        ? `<img class="enler-thumb" src="${foto}" alt="${item.k}" title="Fotoğrafı büyüt" onclick="event.stopPropagation();openLightbox('${foto}','${item.k.replace(/'/g,"\\'")}')" loading="lazy">`
+        : `<div class="enler-thumb-ph">📷</div>`;
+      const safeName = encodeURIComponent(item.k);
+      const safeFilters = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(getFilters())))));
+      return `
+        <div class="enler-row" onclick="window.open('${API}/lokasyon.html?name=${safeName}&f=${safeFilters}&mode=${enlerMode}','_blank')" title="${item.k} — Detaya git" style="cursor:pointer">
+          <div class="enler-rank ${rankClass}">${rankLabel}</div>
+          ${thumbHtml}
+          <div class="enler-name" title="${item.k}">${item.k}</div>
+          <div class="enler-val">${item.v.toLocaleString('tr')}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function buildRows(data, containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const medals = ['gold','silver','bronze'];
+    el.innerHTML = data.slice(0, 8).map((item, i) => {
+      const rankClass = medals[i] || 'other';
+      const rankLabel = i < 3 ? ['🥇','🥈','🥉'][i] : (i + 1);
+      return `
+        <div class="enler-row">
+          <div class="enler-rank ${rankClass}">${rankLabel}</div>
+          <div class="enler-name" title="${item.k}">${item.k}</div>
+          <div class="enler-val">${item.v.toLocaleString('tr')}</div>
+        </div>`;
+    }).join('');
+  }
+
+  buildNokta(noktaData, 'enler_nokta');
+  buildRows(spvData,    'enler_spv');
+}
+
+// ── Görseller sayfası ────────────────────────────────────
+function openGorseller() {
+  const f = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(getFilters())))));
+  window.open(`${API}/gorseller.html?f=${f}`, '_blank');
+}
+
+// ── Boot ──────────────────────────────────────────────────
+loadOptions();
+setTimeout(() => map.invalidateSize(), 300);
+
+// ── Spotlight Hint ────────────────────────────────────────
+function showSpotlight() {
+  const btns = document.querySelectorAll('.info-btn');
+  if (btns.length < 2) return;
+
+  const r0 = btns[0].getBoundingClientRect();
+  const r1 = btns[1].getBoundingClientRect();
+  const cx0 = r0.left + r0.width/2, cy0 = r0.top + r0.height/2;
+  const cx1 = r1.left + r1.width/2, cy1 = r1.top + r1.height/2;
+  const R = 26; // spotlight yarıçapı
+
+  // SVG overlay — iki delik kesilmiş karanlık perde
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.id = 'spotlightSvg';
+  svg.setAttribute('style',`position:fixed;inset:0;width:100%;height:100%;z-index:9990;cursor:pointer`);
+  svg.innerHTML = `
+    <defs>
+      <mask id="smask">
+        <rect width="100%" height="100%" fill="white"/>
+        <circle cx="${cx0}" cy="${cy0}" r="${R}" fill="black"/>
+        <circle cx="${cx1}" cy="${cy1}" r="${R}" fill="black"/>
+      </mask>
+    </defs>
+    <rect width="100%" height="100%" fill="rgba(0,0,0,0.82)" mask="url(#smask)"/>
+  `;
+  document.body.appendChild(svg);
+
+  // Işıltı halkaları (her iki buton için)
+  [r0, r1].forEach(r => {
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    for (let i=0;i<3;i++) {
+      const ring = document.createElement('div');
+      ring.className = 'spot-ring';
+      ring.style.cssText = `left:${cx}px;top:${cy}px;animation-delay:${i*0.5}s`;
+      document.body.appendChild(ring);
+    }
+  });
+
+  // Bilgi kartı — iki buton arasının altında ortalı
+  const midX = (cx0 + cx1) / 2;
+  const midY = Math.max(cy0, cy1);
+  const card = document.createElement('div');
+  card.id = 'spotCard';
+  card.style.cssText = `left:${midX}px;top:${midY + R + 18}px`;
+  card.innerHTML = `
+    <div class="spot-arrows">
+      <span class="spot-arrow-left">↖</span>
+      <span class="spot-arrow-right">↗</span>
+    </div>
+    <div class="spot-title">Buraya tıklayın!</div>
+    <div class="spot-desc">
+      <strong>Benzersiz Teşhir</strong> ve <strong>Son Ziyaret Teşhir</strong> değerlerinin<br>
+      nasıl hesaplandığını adım adım öğrenin.
+    </div>
+    <div class="spot-hint">Kapatmak için herhangi bir yere tıklayın</div>
+    <div class="spot-timer"><div class="spot-timer-bar" id="spotTimerBar"></div></div>
+  `;
+  document.body.appendChild(card);
+
+  // Timer bar animasyonu
+  requestAnimationFrame(() => {
+    document.getElementById('spotTimerBar').style.width = '0%';
+  });
+
+  // 10sn sayaç
+  const closeAll = () => {
+    clearTimeout(autoClose);
+    [svg, card].forEach(el => { el.style.opacity='0'; el.style.transition='opacity .4s'; });
+    document.querySelectorAll('.spot-ring').forEach(r => { r.style.opacity='0'; r.style.transition='opacity .4s'; });
+    btns.forEach(b => b.classList.remove('hint-glow'));
+    setTimeout(() => {
+      [svg, card].forEach(el => el.remove());
+      document.querySelectorAll('.spot-ring').forEach(r => r.remove());
+    }, 420);
+  };
+
+  const autoClose = setTimeout(closeAll, 10000);
+  svg.addEventListener('click', closeAll);
+  card.addEventListener('click', closeAll);
+  btns.forEach(b => b.addEventListener('click', closeAll, {once:true}));
+  btns.forEach(b => b.classList.add('hint-glow'));
+}
+
+setTimeout(showSpotlight, 1200);
+</script>
+</body>
+</html>
